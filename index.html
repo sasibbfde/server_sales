@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chiang Mai Dashboard Uploader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0d1017; --bg2:#131826; --bg3:#1a2133; --bg4:#232c44;
+  --text:#eef2ff; --muted:#96a0ba; --line:rgba(255,255,255,.08);
+  --gold:#f5c842; --teal:#28d0bf; --blue:#66a7ff; --purple:#a78bfa; --rose:#ff7d96; --green:#48d17a; --orange:#fb923c;
+  --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#0b0e15,#101521 30%,#0d1017);color:var(--text);font-family:var(--font)}
+.header{
+  position:sticky;top:0;z-index:5;background:rgba(13,16,23,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)
+}
+.header-inner{max-width:1440px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#b37a18);display:grid;place-items:center;font-size:18px}
+.title{font-size:18px;font-weight:700}
+.sub{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:var(--bg3);color:var(--muted);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;font:600 12px var(--font)}
+.tab.active{color:var(--gold);border-color:rgba(245,200,66,.28);background:#1f2739}
+.badge{padding:8px 10px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);font:12px var(--mono);color:var(--muted)}
+.wrap{max-width:1440px;margin:0 auto;padding:22px}
+.uploader{
+  background:linear-gradient(180deg,#141a28,#101624);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px;
+  box-shadow:0 20px 40px rgba(0,0,0,.18)
+}
+.uploader h2{margin:0 0 8px;font-size:20px}
+.uploader p{margin:0 0 14px;color:var(--muted);line-height:1.5}
+.upload-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end}
+.upload-box,.control{
+  background:var(--bg3);border:1px solid var(--line);border-radius:14px;padding:12px
+}
+label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:7px}
+input[type=file],select{
+  width:100%;background:#0f1420;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px var(--font)
+}
+button.action{
+  height:46px;padding:0 18px;border:none;border-radius:12px;cursor:pointer;background:linear-gradient(135deg,var(--gold),#d09a29);color:#161616;font:700 13px var(--font)
+}
+.status{margin-top:12px;color:var(--muted);font-size:13px}
+.section{display:none}
+.section.active{display:block}
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi{
+  background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden;min-height:110px
+}
+.kpi:before{content:"";position:absolute;inset:0 auto auto 0;height:3px;width:100%;background:var(--accent,transparent)}
+.k-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.k-value{font-size:28px;font-weight:700;letter-spacing:-.04em}
+.k-sub{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.35}
+.gold{--accent:linear-gradient(90deg,var(--gold),#d09a29)} .teal{--accent:linear-gradient(90deg,var(--teal),#0d9488)}
+.blue{--accent:linear-gradient(90deg,var(--blue),#2563eb)} .purple{--accent:linear-gradient(90deg,var(--purple),#7c3aed)}
+.rose{--accent:linear-gradient(90deg,var(--rose),#e11d48)} .green{--accent:linear-gradient(90deg,var(--green),#16a34a)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.card-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.grid-2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.chart-box{position:relative;width:100%;height:320px;max-height:320px;overflow:hidden}
+.chart-box.sm{height:280px;max-height:280px}
+.chart-box canvas{display:block !important;width:100% !important;height:100% !important;max-width:100%}
+.tbl{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 10px;border-bottom:1px solid var(--line);font-size:13px;text-align:left;white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+td.right,th.right{text-align:right}
+.pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.pill.good{background:rgba(72,209,122,.12);color:var(--green);border:1px solid rgba(72,209,122,.2)}
+.pill.mid{background:rgba(245,200,66,.12);color:var(--gold);border:1px solid rgba(245,200,66,.2)}
+.pill.low{background:rgba(255,125,150,.12);color:var(--rose);border:1px solid rgba(255,125,150,.2)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.note{font-size:12px;color:var(--muted)}
+@media (max-width:1100px){.kpi-grid{grid-template-columns:repeat(3,1fr)} .grid-2,.grid-3,.upload-grid{grid-template-columns:1fr}}
+@media (max-width:650px){.kpi-grid{grid-template-columns:repeat(2,1fr)} .chart-box,.chart-box.sm{height:260px;max-height:260px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo">🍜</div>
+      <div>
+        <div class="title">Chiang Mai Dashboard Uploader</div>
+        <div class="sub">Upload your Excel file and the dashboard updates instantly</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="servers">Server Performance</button>
+      <button class="tab" data-tab="beverage">Alcohol & Beverage</button>
+      <button class="tab" data-tab="weekly">Weekly Trends</button>
+      <button class="tab" data-tab="locations">Locations</button>
+    </div>
+    <div class="badge" id="dateRangeBadge">No data loaded</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="uploader">
+    <h2>Upload Excel and build dashboard</h2>
+    <p>
+      Use one combined workbook with sheets named <strong>item sales</strong> and <strong>Server sales</strong>,
+      or upload those two files separately.
+    </p>
+    <div class="upload-grid">
+      <div class="upload-box">
+        <label>Combined workbook</label>
+        <input id="combinedFile" type="file" accept=".xlsx,.xls,.xlsm,.csv" />
+      </div>
+      <div class="upload-box">
+        <label>Item sales file</label>
+        <input id="itemFile" type="file" accept=".xlsx,.xls,.xlsm,.csv" />
+      </div>
+      <div class="upload-box">
+        <label>Server sales file</label>
+        <input id="serverFile" type="file" accept=".xlsx,.xls,.xlsm,.csv" />
+      </div>
+      <button class="action" id="loadBtn">Load Dashboard</button>
+    </div>
+
+    <div class="filters">
+      <div class="control" style="min-width:220px">
+        <label>Location filter</label>
+        <select id="locationFilter"><option value="All">All Locations</option></select>
+      </div>
+      <div class="control" style="min-width:220px">
+        <label>Month filter</label>
+        <select id="monthFilter"><option value="All">All Months</option></select>
+      </div>
+      <div class="control" style="min-width:220px">
+        <label>Week filter</label>
+        <select id="weekFilter"><option value="All">All Weeks</option></select>
+      </div>
+    </div>
+    <div class="status" id="statusMsg">Waiting for file upload.</div>
+  </div>
+
+  <div id="overview" class="section active">
+    <div class="kpi-grid" id="overviewKpis"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Monthly Revenue</div><div class="note">Net amount, tips, alcohol</div></div>
+        <div class="chart-box"><canvas id="monthlyChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Revenue Category Mix</div><div class="note">From item sales</div></div>
+        <div class="chart-box"><canvas id="mixChart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Top 10 Servers</div><div class="note">By net amount</div></div>
+        <div class="tbl"><table><thead><tr><th>#</th><th>Server</th><th>Location</th><th class="right">Net</th><th class="right">Tips</th><th class="right">Tip %</th><th class="right">Shifts</th></tr></thead><tbody id="topServers"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Revenue by Location</div><div class="note">Net amount</div></div>
+        <div class="chart-box"><canvas id="locationRevenueChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="servers" class="section">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Server Leaderboard</div><div class="note">Filtered by selected location, month, or week</div></div>
+      <div class="tbl"><table><thead><tr><th>#</th><th>Server</th><th>Location</th><th class="right">Net</th><th class="right">Gross</th><th class="right">Tips</th><th class="right">Tip %</th><th class="right">Avg / Order</th><th class="right">Avg / Guest</th><th class="right">Shifts</th><th>Rating</th></tr></thead><tbody id="serverTable"></tbody></table></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Top Servers by Net</div></div>
+        <div class="chart-box sm"><canvas id="serverNetChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Top Servers by Tip %</div></div>
+        <div class="chart-box sm"><canvas id="serverTipChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="beverage" class="section">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Monthly Alcohol and Beverage Sales</div></div>
+        <div class="chart-box"><canvas id="bevMonthlyChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Alcohol Mix by Location</div></div>
+        <div class="chart-box"><canvas id="alcMixLocationChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Category Breakdown by Location</div></div>
+      <div class="tbl"><table><thead><tr><th>Location</th><th class="right">Food</th><th class="right">Alcoholic Beverage</th><th class="right">Beverage</th><th class="right">Desserts</th><th class="right">Total</th></tr></thead><tbody id="categoryLocationTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <div id="weekly" class="section">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Weekly Net and Tips</div><div class="note">Week starts Monday</div></div>
+        <div class="chart-box"><canvas id="weeklyRevenueChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Week-over-Week Change</div><div class="note">Net revenue delta</div></div>
+        <div class="chart-box"><canvas id="weeklyDeltaChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Weekly Summary</div></div>
+      <div class="tbl"><table><thead><tr><th>Week</th><th class="right">Net</th><th class="right">Tips</th><th class="right">Alcohol</th><th class="right">Beverage</th><th class="right">Food</th><th class="right">Δ vs Prev</th></tr></thead><tbody id="weeklyTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <div id="locations" class="section">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Location Comparison</div><div class="note">Combined item and server sales view</div></div>
+      <div class="tbl"><table><thead><tr><th>#</th><th>Location</th><th class="right">Net</th><th class="right">Gross</th><th class="right">Tips</th><th class="right">Tip %</th><th class="right">Food</th><th class="right">Alcohol</th><th class="right">Beverage</th><th class="right">Desserts</th><th class="right">Servers</th><th class="right">Net / Server</th></tr></thead><tbody id="locationTable"></tbody></table></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Location Net Revenue</div></div>
+        <div class="chart-box sm"><canvas id="locationNetChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Location Tips</div></div>
+        <div class="chart-box sm"><canvas id="locationTipsChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const charts = {};
+let rawItem = [];
+let rawServer = [];
+let current = null;
+
+const fmtCurrency = n => '$' + (Number(n || 0)).toLocaleString('en-CA',{minimumFractionDigits:0,maximumFractionDigits:0});
+const fmtPct = n => (Number(n || 0)).toFixed(1) + '%';
+const shortMoney = n => {
+  n = Number(n || 0);
+  if (Math.abs(n) >= 1000000) return '$' + (n/1000000).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1000) return '$' + (n/1000).toFixed(1) + 'K';
+  return fmtCurrency(n);
+};
+const safe = v => v == null ? 0 : Number(v) || 0;
+
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('loadBtn').addEventListener('click', loadDashboard);
+document.getElementById('locationFilter').addEventListener('change', ()=> current && renderAll());
+document.getElementById('monthFilter').addEventListener('change', ()=>{
+  if (current) {
+    populateWeekFilterForMonth();
+    renderAll();
+  }
+});
+document.getElementById('weekFilter').addEventListener('change', ()=> current && renderAll());
+
+async function loadDashboard(){
+  try{
+    setStatus('Reading Excel file...');
+    const combined = document.getElementById('combinedFile').files[0];
+    const itemF = document.getElementById('itemFile').files[0];
+    const serverF = document.getElementById('serverFile').files[0];
+
+    if (!combined && !itemF && !serverF){
+      setStatus('Please upload either the combined workbook or the separate item/server files.');
+      return;
+    }
+
+    rawItem = [];
+    rawServer = [];
+
+    if (combined){
+      const wb = await readWorkbook(combined);
+      rawItem = extractSheet(wb, findSheetName(wb, ['item sales','item','items']));
+      rawServer = extractSheet(wb, findSheetName(wb, ['server sales','server','servers']));
+    } else {
+      if (itemF){
+        const wb1 = await readWorkbook(itemF);
+        rawItem = extractSheet(wb1, wb1.SheetNames[0]);
+      }
+      if (serverF){
+        const wb2 = await readWorkbook(serverF);
+        rawServer = extractSheet(wb2, wb2.SheetNames[0]);
+      }
+    }
+
+    rawItem = normalizeItemRows(rawItem);
+    rawServer = normalizeServerRows(rawServer);
+
+    if (!rawItem.length && !rawServer.length){
+      setStatus('No usable rows were found. Please check the sheet names and columns.');
+      return;
+    }
+
+    current = buildModel(rawItem, rawServer);
+    populateFilters(current);
+    renderAll();
+    setStatus(`Loaded ${rawItem.length.toLocaleString()} item rows and ${rawServer.length.toLocaleString()} server rows.`);
+  }catch(err){
+    console.error(err);
+    setStatus('Could not load the file. Please make sure it is a valid Excel workbook with item sales and Server sales sheets.');
+  }
+}
+
+function setStatus(msg){ document.getElementById('statusMsg').textContent = msg; }
+
+function readWorkbook(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = e => {
+      try{ resolve(XLSX.read(e.target.result,{type:'array', cellDates:true})); } catch(err){ reject(err); }
+    };
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function findSheetName(wb, candidates){
+  const low = wb.SheetNames.map(s=>({orig:s, low:s.toLowerCase()}));
+  for (const c of candidates){
+    const found = low.find(x=>x.low === c.toLowerCase() || x.low.includes(c.toLowerCase()));
+    if (found) return found.orig;
+  }
+  return wb.SheetNames[0];
+}
+
+function extractSheet(wb, sheetName){
+  if (!sheetName || !wb.Sheets[sheetName]) return [];
+  return XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {defval:null, raw:true});
+}
+
+function normalizeItemRows(rows){
+  return rows.map(r=>({
+    from: toDate(r['From']),
+    to: toDate(r['To']),
+    store: cleanStore(r['Store']),
+    staff: String(r['Staff Name'] || '').trim() || 'Unknown',
+    category: normalizeCategory(r['Item Category']),
+    count: safe(r['Count']),
+    discount: safe(r['Discount']),
+    total: safe(r['Total'])
+  })).filter(r=>r.from instanceof Date && !isNaN(r.from) && r.store);
+}
+
+function normalizeServerRows(rows){
+  return rows.map(r=>({
+    from: toDate(r['From']),
+    to: toDate(r['To']),
+    store: cleanStore(r['Store']),
+    staff: String(r['Staff Name'] || '').trim() || 'Unknown',
+    gross: safe(r['Gross']),
+    saleTotal: safe(r['Sale Total']),
+    cashTotal: safe(r['Cash Total']),
+    chargeTips: safe(r['Charge Tips']),
+    serviceFees: safe(r['Service Fees']),
+    gratuity: safe(r['Gratuity']),
+    cashDue: safe(r['Cash Due']),
+    netCash: safe(r['Net Cash']),
+    netCharge: safe(r['Net Charge']),
+    netAmount: safe(r['Net Amount']),
+    percentage: safe(r['Percentage']) * 100,
+    avgGuest: safe(r['Average per Guest']),
+    avgOrder: safe(r['Average per Order'])
+  })).filter(r=>r.from instanceof Date && !isNaN(r.from) && r.store);
+}
+
+function toDate(v){
+  if (v == null || v === '') return null;
+
+  if (v instanceof Date && !isNaN(v)) {
+    return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+  }
+
+  if (typeof v === 'number' && isFinite(v)) {
+    if (v > 20000 && v < 60000) {
+      const parsed = XLSX.SSF.parse_date_code(v);
+      if (parsed && parsed.y) return new Date(parsed.y, parsed.m - 1, parsed.d);
+    }
+    return null;
+  }
+
+  const s = String(v).trim();
+  if (!s) return null;
+
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const num = Number(s);
+    if (num > 20000 && num < 60000) {
+      const parsed = XLSX.SSF.parse_date_code(num);
+      if (parsed && parsed.y) return new Date(parsed.y, parsed.m - 1, parsed.d);
+    }
+  }
+
+  const d = new Date(s);
+  if (!isNaN(d) && d.getFullYear() >= 2020) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  return null;
+}
+
+function monthLabel(d){
+  return d.toLocaleString('en-CA',{month:'short',year:'numeric'});
+}
+function monthKey(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function startOfWeek(d){
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = x.getDay();
+  const diff = (day + 6) % 7;
+  x.setDate(x.getDate() - diff);
+  x.setHours(0,0,0,0);
+  return x;
+}
+function weekKey(d){
+  const w = startOfWeek(d);
+  return w.getFullYear() + '-' + String(w.getMonth()+1).padStart(2,'0') + '-' + String(w.getDate()).padStart(2,'0');
+}
+function weekLabelFromDate(d){
+  const w = startOfWeek(d);
+  return w.toLocaleDateString('en-CA',{month:'short',day:'2-digit',year:'numeric'});
+}
+function cleanStore(s){
+  return String(s || '').replace(/^\[\d+\]\s*/,'').trim();
+}
+function normalizeCategory(v){
+  const x = String(v || '').trim().toLowerCase();
+  if (x === 'alcoholic beverage') return 'Alcoholic Beverage';
+  if (x === 'beverage') return 'Beverage';
+  if (x === 'desserts') return 'Desserts';
+  if (x === 'food') return 'Food';
+  if (x === 'fees') return 'Fees';
+  if (x === 'open item' || x === 'open items') return 'Open Item';
+  if (x === 'no category') return 'No Category';
+  return v || 'Unknown';
+}
+
+function buildModel(itemRows, serverRows){
+  const months = new Map();
+  const weeks = new Map();
+  const locations = new Map();
+  const servers = new Map();
+  const categories = new Map();
+  const dateValues = [];
+
+  itemRows.forEach(r=>{
+    dateValues.push(r.from);
+    const mk = monthKey(r.from);
+    if (!months.has(mk)) months.set(mk, {label:monthLabel(r.from), key:mk, net:0, tips:0, gross:0, alcohol:0, bev:0, food:0, desserts:0});
+    const mo = months.get(mk);
+    if (r.category === 'Alcoholic Beverage') mo.alcohol += r.total;
+    if (r.category === 'Beverage') mo.bev += r.total;
+    if (r.category === 'Food') mo.food += r.total;
+    if (r.category === 'Desserts') mo.desserts += r.total;
+    categories.set(r.category, (categories.get(r.category) || 0) + r.total);
+
+    const loc = ensureLocation(locations, r.store);
+    loc.itemTotal += r.total;
+    if (r.category === 'Alcoholic Beverage') loc.alcohol += r.total;
+    if (r.category === 'Beverage') loc.bev += r.total;
+    if (r.category === 'Food') loc.food += r.total;
+    if (r.category === 'Desserts') loc.desserts += r.total;
+
+    const wk = weekKey(r.from);
+    if (!weeks.has(wk)) weeks.set(wk, {key:wk, week:weekLabelFromDate(r.from), monthKey:monthKey(r.from), net:0, tips:0, alcohol:0, bev:0, food:0});
+    const w = weeks.get(wk);
+    if (r.category === 'Alcoholic Beverage') w.alcohol += r.total;
+    if (r.category === 'Beverage') w.bev += r.total;
+    if (r.category === 'Food') w.food += r.total;
+  });
+
+  serverRows.forEach(r=>{
+    dateValues.push(r.from);
+    const mk = monthKey(r.from);
+    if (!months.has(mk)) months.set(mk, {label:monthLabel(r.from), key:mk, net:0, tips:0, gross:0, alcohol:0, bev:0, food:0, desserts:0});
+    const mo = months.get(mk);
+    mo.net += r.netAmount;
+    mo.tips += r.chargeTips + r.gratuity;
+    mo.gross += r.gross;
+
+    const wk = weekKey(r.from);
+    if (!weeks.has(wk)) weeks.set(wk, {key:wk, week:weekLabelFromDate(r.from), monthKey:monthKey(r.from), net:0, tips:0, alcohol:0, bev:0, food:0});
+    const w = weeks.get(wk);
+    w.net += r.netAmount;
+    w.tips += r.chargeTips + r.gratuity;
+
+    const loc = ensureLocation(locations, r.store);
+    loc.net += r.netAmount;
+    loc.gross += r.gross;
+    loc.tips += r.chargeTips + r.gratuity;
+    loc.serverSet.add(r.staff);
+
+    const key = r.staff + '||' + r.store;
+    if (!servers.has(key)) servers.set(key, {name:r.staff, location:r.store, net:0, gross:0, tips:0, avgGuestSum:0, avgOrderSum:0, shifts:0});
+    const s = servers.get(key);
+    s.net += r.netAmount;
+    s.gross += r.gross;
+    s.tips += r.chargeTips + r.gratuity;
+    s.avgGuestSum += r.avgGuest;
+    s.avgOrderSum += r.avgOrder;
+    s.shifts += 1;
+  });
+
+  servers.forEach(s=>{
+    s.tipPct = s.gross ? (s.tips / s.gross) * 100 : 0;
+    s.avgGuest = s.shifts ? s.avgGuestSum / s.shifts : 0;
+    s.avgOrder = s.shifts ? s.avgOrderSum / s.shifts : 0;
+  });
+
+  locations.forEach(l=>{
+    l.tipPct = l.gross ? (l.tips / l.gross) * 100 : 0;
+    l.serverCount = l.serverSet.size;
+    l.netPerServer = l.serverCount ? l.net / l.serverCount : 0;
+    l.alcoholPct = l.itemTotal ? (l.alcohol / l.itemTotal) * 100 : 0;
+  });
+
+  const monthArr = [...months.values()].sort((a,b)=>a.key.localeCompare(b.key));
+  const weekArr = [...weeks.values()].sort((a,b)=>a.key.localeCompare(b.key));
+  for (let i=0;i<weekArr.length;i++){
+    weekArr[i].delta = i === 0 ? 0 : weekArr[i].net - weekArr[i-1].net;
+  }
+
+  const serverArr = [...servers.values()].sort((a,b)=>b.net-a.net);
+  const locArr = [...locations.values()].sort((a,b)=>b.net-a.net);
+  const categoryArr = [...categories.entries()].sort((a,b)=>b[1]-a[1]).map(([name,total])=>({name,total}));
+
+  const validDates = dateValues.filter(d=>d instanceof Date && !isNaN(d));
+  const minDate = validDates.length ? new Date(Math.min(...validDates.map(d=>+d))) : null;
+  const maxDate = validDates.length ? new Date(Math.max(...validDates.map(d=>+d))) : null;
+
+  return {monthArr, weekArr, serverArr, locArr, categoryArr, minDate, maxDate};
+}
+
+function ensureLocation(map, name){
+  if (!map.has(name)) map.set(name, {
+    name, net:0, gross:0, tips:0, alcohol:0, bev:0, food:0, desserts:0, itemTotal:0, serverSet:new Set()
+  });
+  return map.get(name);
+}
+
+function populateFilters(model){
+  const locSel = document.getElementById('locationFilter');
+  const monthSel = document.getElementById('monthFilter');
+
+  const currentLoc = locSel.value;
+  const currentMonth = monthSel.value;
+
+  locSel.innerHTML = `<option value="All">All Locations</option>` + model.locArr.map(l=>`<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}</option>`).join('');
+  monthSel.innerHTML = `<option value="All">All Months</option>` + model.monthArr.map(m=>`<option value="${m.key}">${m.label}</option>`).join('');
+
+  if ([...locSel.options].some(o=>o.value===currentLoc)) locSel.value = currentLoc;
+  if ([...monthSel.options].some(o=>o.value===currentMonth)) monthSel.value = currentMonth;
+
+  populateWeekFilterForMonth();
+
+  const badge = document.getElementById('dateRangeBadge');
+  if (model.minDate && model.maxDate) {
+    badge.textContent = `${model.minDate.toLocaleDateString('en-CA')} → ${model.maxDate.toLocaleDateString('en-CA')}`;
+  } else {
+    badge.textContent = 'No data loaded';
+  }
+}
+
+function populateWeekFilterForMonth(){
+  const weekSel = document.getElementById('weekFilter');
+  const selectedMonth = document.getElementById('monthFilter').value;
+  const currentWeek = weekSel.value;
+
+  let weeks = current ? current.weekArr.slice() : [];
+  if (selectedMonth !== 'All') weeks = weeks.filter(w => w.monthKey === selectedMonth);
+
+  weekSel.innerHTML = `<option value="All">All Weeks</option>` + weeks.map(w=>`<option value="${w.key}">${w.week}</option>`).join('');
+  if ([...weekSel.options].some(o=>o.value===currentWeek)) weekSel.value = currentWeek;
+}
+
+function getFilteredData(){
+  const loc = document.getElementById('locationFilter').value;
+  const month = document.getElementById('monthFilter').value;
+  const week = document.getElementById('weekFilter').value;
+
+  let item = rawItem.slice();
+  let server = rawServer.slice();
+
+  if (loc !== 'All'){
+    item = item.filter(r=>r.store===loc);
+    server = server.filter(r=>r.store===loc);
+  }
+  if (month !== 'All'){
+    item = item.filter(r=>monthKey(r.from)===month);
+    server = server.filter(r=>monthKey(r.from)===month);
+  }
+  if (week !== 'All'){
+    item = item.filter(r=>weekKey(r.from)===week);
+    server = server.filter(r=>weekKey(r.from)===week);
+  }
+
+  return buildModel(item, server);
+}
+
+function renderAll(){
+  const model = getFilteredData();
+  renderOverview(model);
+  renderServers(model);
+  renderBeverage(model);
+  renderWeekly(model);
+  renderLocations(model);
+}
+
+function renderOverview(model){
+  const totalNet = model.locArr.reduce((a,b)=>a+b.net,0);
+  const totalGross = model.locArr.reduce((a,b)=>a+b.gross,0);
+  const totalTips = model.locArr.reduce((a,b)=>a+b.tips,0);
+  const totalAlcohol = model.locArr.reduce((a,b)=>a+b.alcohol,0);
+  const totalBev = model.locArr.reduce((a,b)=>a+b.bev,0);
+  const totalFood = model.locArr.reduce((a,b)=>a+b.food,0);
+  const activeServers = model.serverArr.length;
+  const topServer = model.serverArr[0];
+
+  document.getElementById('overviewKpis').innerHTML = [
+    ['gold','Net Revenue', shortMoney(totalNet), 'From Server sales → Net Amount'],
+    ['teal','Total Tips', shortMoney(totalTips), totalGross ? fmtPct(totalTips/totalGross*100)+' of gross' : 'No gross data'],
+    ['blue','Alcohol Sales', shortMoney(totalAlcohol), totalFood+totalBev+totalAlcohol ? fmtPct(totalAlcohol/(totalFood+totalBev+totalAlcohol)*100)+' of mix' : 'No item mix'],
+    ['purple','Beverage Sales', shortMoney(totalBev), 'From item sales'],
+    ['green','Food Sales', shortMoney(totalFood), 'From item sales'],
+    ['rose','Active Servers', activeServers.toLocaleString(), topServer ? `Top server: ${escapeHtml(topServer.name)}` : 'No server data']
+  ].map(([cls,lbl,val,sub])=>`<div class="kpi ${cls}"><div class="k-label">${lbl}</div><div class="k-value">${val}</div><div class="k-sub">${sub}</div></div>`).join('');
+
+  renderChart('monthlyChart','bar',{
+    labels:model.monthArr.map(m=>m.label),
+    datasets:[
+      {label:'Net Revenue', data:model.monthArr.map(m=>m.net), backgroundColor:'rgba(245,200,66,.8)', borderRadius:8},
+      {label:'Tips', data:model.monthArr.map(m=>m.tips), backgroundColor:'rgba(40,208,191,.75)', borderRadius:8},
+      {label:'Alcohol', data:model.monthArr.map(m=>m.alcohol), backgroundColor:'rgba(102,167,255,.65)', borderRadius:8}
+    ]
+  }, moneyAxes());
+
+  renderChart('mixChart','doughnut',{
+    labels:model.categoryArr.map(x=>x.name),
+    datasets:[{data:model.categoryArr.map(x=>x.total), backgroundColor:[
+      'rgba(102,167,255,.85)','rgba(245,200,66,.85)','rgba(167,139,250,.85)','rgba(40,208,191,.85)','rgba(255,125,150,.8)','rgba(251,146,60,.8)','rgba(180,180,180,.75)'
+    ], borderColor:'#131826', borderWidth:2}]
+  },{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{color:'#96a0ba'}},tooltip:{callbacks:{label:c=>`${c.label}: ${fmtCurrency(c.raw)}`}}}
+  });
+
+  const top = model.serverArr.slice(0,10);
+  document.getElementById('topServers').innerHTML = top.map((s,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td>${escapeHtml(s.location)}</td>
+      <td class="right">${fmtCurrency(s.net)}</td>
+      <td class="right">${fmtCurrency(s.tips)}</td>
+      <td class="right">${fmtPct(s.tipPct)}</td>
+      <td class="right">${s.shifts}</td>
+    </tr>`).join('');
+
+  renderChart('locationRevenueChart','bar',{
+    labels:model.locArr.map(l=>l.name),
+    datasets:[{label:'Net Revenue', data:model.locArr.map(l=>l.net), backgroundColor:'rgba(167,139,250,.8)', borderRadius:8}]
+  }, moneyAxes());
+}
+
+function renderServers(model){
+  document.getElementById('serverTable').innerHTML = model.serverArr.map((s,i)=>{
+    const netPerShift = s.shifts ? s.net/s.shifts : 0;
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td>${escapeHtml(s.location)}</td>
+      <td class="right">${fmtCurrency(s.net)}</td>
+      <td class="right">${fmtCurrency(s.gross)}</td>
+      <td class="right">${fmtCurrency(s.tips)}</td>
+      <td class="right">${fmtPct(s.tipPct)}</td>
+      <td class="right">${fmtCurrency(s.avgOrder)}</td>
+      <td class="right">${fmtCurrency(s.avgGuest)}</td>
+      <td class="right">${s.shifts}</td>
+      <td>${ratingPill(s.tipPct, netPerShift)}</td>
+    </tr>`;
+  }).join('');
+
+  const topNet = model.serverArr.slice(0,10);
+  renderChart('serverNetChart','bar',{
+    labels:topNet.map(s=>shortName(s.name)),
+    datasets:[{label:'Net', data:topNet.map(s=>s.net), backgroundColor:'rgba(245,200,66,.8)', borderRadius:8}]
+  }, horizontalMoneyAxes());
+
+  const topTip = model.serverArr.slice().sort((a,b)=>b.tipPct-a.tipPct).slice(0,10);
+  renderChart('serverTipChart','bar',{
+    labels:topTip.map(s=>shortName(s.name)),
+    datasets:[{label:'Tip %', data:topTip.map(s=>s.tipPct), backgroundColor:'rgba(40,208,191,.8)', borderRadius:8}]
+  }, horizontalPercentAxes());
+}
+
+function renderBeverage(model){
+  renderChart('bevMonthlyChart','line',{
+    labels:model.monthArr.map(m=>m.label),
+    datasets:[
+      {label:'Alcoholic Beverage', data:model.monthArr.map(m=>m.alcohol), borderColor:'#f5c842', backgroundColor:'rgba(245,200,66,.10)', fill:true, tension:.35},
+      {label:'Beverage', data:model.monthArr.map(m=>m.bev), borderColor:'#a78bfa', backgroundColor:'rgba(167,139,250,.08)', fill:true, tension:.35},
+      {label:'Food', data:model.monthArr.map(m=>m.food), borderColor:'#66a7ff', backgroundColor:'rgba(102,167,255,.05)', fill:true, tension:.35}
+    ]
+  }, moneyAxes());
+
+  renderChart('alcMixLocationChart','bar',{
+    labels:model.locArr.map(l=>l.name),
+    datasets:[{label:'Alcohol %', data:model.locArr.map(l=>l.alcoholPct), backgroundColor:'rgba(245,200,66,.82)', borderRadius:8}]
+  }, percentAxes(30));
+
+  document.getElementById('categoryLocationTable').innerHTML = model.locArr.map(l=>`
+    <tr>
+      <td>${escapeHtml(l.name)}</td>
+      <td class="right">${fmtCurrency(l.food)}</td>
+      <td class="right">${fmtCurrency(l.alcohol)}</td>
+      <td class="right">${fmtCurrency(l.bev)}</td>
+      <td class="right">${fmtCurrency(l.desserts)}</td>
+      <td class="right">${fmtCurrency(l.itemTotal)}</td>
+    </tr>`).join('');
+}
+
+function renderWeekly(model){
+  renderChart('weeklyRevenueChart','line',{
+    labels:model.weekArr.map(w=>w.week),
+    datasets:[
+      {label:'Net Revenue', data:model.weekArr.map(w=>w.net), borderColor:'#66a7ff', backgroundColor:'rgba(102,167,255,.08)', fill:true, tension:.28},
+      {label:'Tips', data:model.weekArr.map(w=>w.tips), borderColor:'#28d0bf', backgroundColor:'rgba(40,208,191,.06)', fill:true, tension:.28}
+    ]
+  }, moneyAxes());
+
+  renderChart('weeklyDeltaChart','bar',{
+    labels:model.weekArr.map(w=>w.week),
+    datasets:[{label:'Δ Net', data:model.weekArr.map(w=>w.delta), backgroundColor:model.weekArr.map(w=>w.delta>=0?'rgba(72,209,122,.78)':'rgba(255,125,150,.82)'), borderRadius:8}]
+  }, moneyAxes());
+
+  document.getElementById('weeklyTable').innerHTML = model.weekArr.map(w=>`
+    <tr>
+      <td>${w.week}</td>
+      <td class="right">${fmtCurrency(w.net)}</td>
+      <td class="right">${fmtCurrency(w.tips)}</td>
+      <td class="right">${fmtCurrency(w.alcohol)}</td>
+      <td class="right">${fmtCurrency(w.bev)}</td>
+      <td class="right">${fmtCurrency(w.food)}</td>
+      <td class="right">${w.delta>=0?'+':''}${fmtCurrency(w.delta)}</td>
+    </tr>`).join('');
+}
+
+function renderLocations(model){
+  document.getElementById('locationTable').innerHTML = model.locArr.map((l,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${escapeHtml(l.name)}</td>
+      <td class="right">${fmtCurrency(l.net)}</td>
+      <td class="right">${fmtCurrency(l.gross)}</td>
+      <td class="right">${fmtCurrency(l.tips)}</td>
+      <td class="right">${fmtPct(l.tipPct)}</td>
+      <td class="right">${fmtCurrency(l.food)}</td>
+      <td class="right">${fmtCurrency(l.alcohol)}</td>
+      <td class="right">${fmtCurrency(l.bev)}</td>
+      <td class="right">${fmtCurrency(l.desserts)}</td>
+      <td class="right">${l.serverCount}</td>
+      <td class="right">${fmtCurrency(l.netPerServer)}</td>
+    </tr>`).join('');
+
+  renderChart('locationNetChart','bar',{
+    labels:model.locArr.map(l=>l.name),
+    datasets:[{label:'Net Revenue', data:model.locArr.map(l=>l.net), backgroundColor:'rgba(245,200,66,.8)', borderRadius:8}]
+  }, moneyAxes());
+
+  renderChart('locationTipsChart','bar',{
+    labels:model.locArr.map(l=>l.name),
+    datasets:[{label:'Tips', data:model.locArr.map(l=>l.tips), backgroundColor:'rgba(40,208,191,.8)', borderRadius:8}]
+  }, moneyAxes());
+}
+
+function renderChart(id, type, data, options){
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id);
+  charts[id] = new Chart(ctx, {
+    type, data,
+    options: Object.assign({
+      responsive:true,
+      maintainAspectRatio:false,
+      animation:false,
+      resizeDelay:150,
+      plugins:{
+        legend:{labels:{color:'#96a0ba'}},
+        tooltip:{callbacks:{label:c=>`${c.dataset.label || c.label}: ${typeof c.raw === 'number' ? fmtCurrency(c.raw) : c.raw}`}}
+      },
+      layout:{padding:{left:8,right:8,top:8,bottom:4}},
+      scales:{
+        x:{ticks:{color:'#96a0ba', maxRotation:25, minRotation:0}, grid:{color:'rgba(255,255,255,.05)'}},
+        y:{ticks:{color:'#96a0ba'}, grid:{color:'rgba(255,255,255,.05)'}}
+      }
+    }, options || {})
+  });
+}
+
+function moneyAxes(){
+  return {
+    plugins:{legend:{labels:{color:'#96a0ba'}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtCurrency(c.raw)}`}}},
+    scales:{
+      x:{ticks:{color:'#96a0ba', maxRotation:25, minRotation:0}, grid:{color:'rgba(255,255,255,.05)'}},
+      y:{ticks:{color:'#96a0ba', callback:v=>shortMoney(v)}, grid:{color:'rgba(255,255,255,.05)'}}
+    }
+  };
+}
+function horizontalMoneyAxes(){
+  return {
+    indexAxis:'y',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtCurrency(c.raw)}}},
+    scales:{
+      x:{ticks:{color:'#96a0ba', callback:v=>shortMoney(v)}, grid:{color:'rgba(255,255,255,.05)'}},
+      y:{ticks:{color:'#eef2ff'}, grid:{color:'rgba(255,255,255,.05)'}}
+    }
+  };
+}
+function percentAxes(max=20){
+  return {
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtPct(c.raw)}}},
+    scales:{
+      x:{ticks:{color:'#96a0ba', maxRotation:25, minRotation:0}, grid:{color:'rgba(255,255,255,.05)'}},
+      y:{max, ticks:{color:'#96a0ba', callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,.05)'}}
+    }
+  };
+}
+function horizontalPercentAxes(){
+  return {
+    indexAxis:'y',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtPct(c.raw)}}},
+    scales:{
+      x:{ticks:{color:'#96a0ba', callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,.05)'}},
+      y:{ticks:{color:'#eef2ff'}, grid:{color:'rgba(255,255,255,.05)'}}
+    }
+  };
+}
+function ratingPill(tipPct, netPerShift){
+  let cls='low', txt='Needs focus';
+  if (tipPct >= 13 && netPerShift >= 1000) { cls='good'; txt='Strong'; }
+  else if (tipPct >= 11 || netPerShift >= 800) { cls='mid'; txt='Good'; }
+  return `<span class="pill ${cls}">${txt}</span>`;
+}
+function shortName(name){
+  const parts = String(name || '').replace(/\(.+?\)/g,'').trim().split(/\s+/);
+  return parts.slice(0,2).join(' ');
+}
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+}
+</script>
+</body>
+</html>
